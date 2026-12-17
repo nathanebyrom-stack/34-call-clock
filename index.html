@@ -52,6 +52,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24
 .bubble{position:absolute;left:4px;bottom:calc(100% - 38px);width:max-content;max-width:min(240px,34vw);background:#F2F5FA;color:#0E0F11;font:600 15px/1.3 var(--sans);padding:10px 13px;border-radius:14px;box-shadow:0 10px 24px -8px rgba(0,0,0,.7);opacity:0;transform:translateY(6px) scale(.92);transform-origin:20% 100%;transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
 .bubble::after{content:"";position:absolute;left:34px;bottom:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#F2F5FA}
 .bubble.on{opacity:1;transform:none}
+.think{position:absolute;right:-14px;bottom:calc(100% - 4px);min-width:96px;text-align:center;background:#F2F5FA;color:#0E0F11;font:800 18px/1.2 var(--disp);padding:12px 16px;border-radius:999px;box-shadow:0 10px 24px -8px rgba(0,0,0,.7),-10px -6px 0 -4px #F2F5FA,10px -8px 0 -5px #F2F5FA;opacity:0;transform:scale(.85);transform-origin:30% 100%;transition:opacity .3s,transform .3s;pointer-events:none;z-index:3}
+.think::before,.think::after{content:"";position:absolute;background:#F2F5FA;border-radius:50%}
+.think::before{width:14px;height:14px;left:22px;bottom:-14px}
+.think::after{width:8px;height:8px;left:12px;bottom:-26px}
+.think.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.think{transition:none}}
 @media (prefers-reduced-motion:reduce){.bubble{transition:none}}
 .face figcaption{font-size:13px;color:var(--mute);text-align:center}
 .dialwrap{container-type:inline-size;position:relative;width:min(500px,max(240px,calc(100vh - 500px)),calc(50vw - 200px));aspect-ratio:1}
@@ -218,6 +224,7 @@ footer .logo{height:18px;width:auto;opacity:.8}
       </div>
     </div>
     <figure class="face" id="faceR">
+      <div class="think" id="think" aria-live="polite"></div>
       <svg viewBox="-64 -100 128 170" aria-hidden="true">
         <g id="aSteam" fill="#E6EAF0"></g>
         <ellipse cx="4" cy="60" rx="40" ry="7" fill="#000" opacity=".35"/>
@@ -653,7 +660,17 @@ render();
     "What you got for your dinner?"
   ];
   let lineIx = -1, lineAt = -1e9, wasRunning = false, firstLine = 0;
-  const bub = q("bubble");
+  const bub = q("bubble"), think = q("think");
+  const THOUGHTS = [[80, "WTH?"], [100, "WTAF."], [120, "FFS"], [140, "Breathe"], [160, "Breathe"], [180, "Breathe"]];
+  let thoughtIx = -1;
+  function thinkNow() {
+    const sec = S.running ? (Date.now() - S.running.start) / 1000 : -1;
+    let ix = -1; THOUGHTS.forEach((t, i) => { if (sec >= t[0]) ix = i; });
+    if (ix === thoughtIx) return;
+    thoughtIx = ix; think.classList.remove("on");
+    if (ix < 0) return;
+    void think.offsetWidth; think.textContent = THOUGHTS[ix][1]; think.classList.add("on");
+  }
   function talk(now) {
     if (!S.running) { if (wasRunning) { bub.classList.remove("on"); wasRunning = false; } return; }
     if (!wasRunning) { wasRunning = true; lineAt = now - 3000; lineIx = firstLine - 1; firstLine = (firstLine + 3) % LINES.length; }
@@ -669,7 +686,7 @@ render();
   function draw(now) {
     const ms = S.running ? Date.now() - S.running.start : 0;
     const p = 1 - Math.exp(-ms / 90000);
-    talk(now);
+    talk(now); thinkNow();
     q("aPhone").setAttribute("opacity", S.running ? 1 : 0);
     // happy face
     q("hMouth").setAttribute("d", `M-22 12 Q0 ${(22 + 18 * p).toFixed(1)} 22 12`);
